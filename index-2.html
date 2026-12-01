@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS 161 Grade Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear, clinical, a tool you trust with your grade
+   IDEA: a medicine-box label — the syllabus weights as printed blocks
+   PICTURE: the live result, huge, with a stacked bar of points earned per category
+   COLOUR and TYPE: white, emerald block, pale pink result block, black; Schibsted Grotesk
+   LAYOUT: inputs left in ruled blocks, result block right (sticky); stacks on phone with a bottom bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e8f5ee);--mute:light-dark(#4a4f4c,#9fb8ab);
+--em:#00a86b;--emd:light-dark(#00895a,#2fd39a);--pk:light-dark(#ffd6e0,#3a1d27);--line:light-dark(#0b0b0b,#2c4a3c);
+--field:light-dark(#fff,#0a2219);--soft:light-dark(#eef8f3,#0b2a1e);--bad:light-dark(#c4123b,#ff7b98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 96px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:66ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.box{border:2px solid var(--line);margin-bottom:-2px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;border-bottom:2px solid var(--line);font-weight:700;font-size:19px}
+.hd .w{font-weight:800;white-space:nowrap}
+.hd.em{background:var(--em);color:#fff;border-color:var(--line)}
+.bd{padding:14px 16px}
+.note{font-size:14px;color:var(--mute);margin:4px 0 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.row:first-child{border-top:0}
+.row label{font-weight:500}
+.row small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.ins{display:flex;gap:8px;align-items:center}
+input[type=number]{width:84px;height:44px;font:500 16px/1 inherit;font-family:inherit;padding:0 10px;border:2px solid var(--line);background:var(--field);color:var(--ink);border-radius:0;text-align:right;-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.slash{color:var(--mute)}
+.p4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.p4 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.p4 input{width:100%}
+.th{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;font-size:13px;color:var(--mute);padding-bottom:4px;text-align:right}
+.th span:first-child{text-align:left}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.trow .src{font-size:13px;color:var(--emd);font-weight:500}
+.seg{display:flex;border:2px solid var(--line);margin-top:12px}
+.seg button{flex:1;min-height:44px;font:500 15px/1.2 inherit;font-family:inherit;background:var(--field);color:var(--ink);border:0;cursor:pointer;padding:6px 8px}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.res{position:sticky;top:16px}
+.big{background:var(--pk);padding:18px 18px 20px;border-bottom:2px solid var(--line)}
+.big .lab{font-weight:500}
+.num{font-size:clamp(64px,10vw,104px);font-weight:800;line-height:1;letter-spacing:-.02em;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.num .lt{font-size:.42em;font-weight:700}
+.cov{font-size:14px;color:var(--mute);margin-top:6px}
+.bar{display:flex;height:28px;border:2px solid var(--line);margin-top:14px;background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--line) 14%,transparent) 6px 7px)}
+.bar span{height:100%;border-right:2px solid var(--bg)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.leg i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+.stat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 18px;border-bottom:2px solid var(--line)}
+.stat b{font-size:22px;white-space:nowrap;text-align:right}
+.ok{color:var(--emd)}.no{color:var(--bad)}
+.need{padding:14px 18px}
+.need p{margin:8px 0 0}
+.need .ins{margin-top:4px}
+.btn{min-height:44px;padding:0 16px;font:500 15px inherit;font-family:inherit;border:2px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.foot{font-size:13px;color:var(--mute);margin-top:18px;max-width:70ch}
+.mbar{display:none}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1}
+ .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--em);color:#fff;font-weight:700;z-index:5}
+ .mbar b{font-size:24px}}
+@media(max-width:600px){.p4{grid-template-columns:repeat(2,minmax(0,1fr))}.th,.trow{grid-template-columns:minmax(0,1fr) 70px}input[type=number]{width:70px}.p4 input{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CompSci 161 grade calculator</h1>
+<p class="sub">Fall 2026 weights from the syllabus. Type scores as percentages (written exams as points). Leave anything blank that isn't graded yet. The final exam is optional here: without it, each core topic uses your points from that topic's written exam.</p>
+
+<div class="grid">
+<div>
+ <section class="box">
+  <div class="hd"><span>PrairieLearn homework</span><span class="w">3%</span></div>
+  <div class="bd"><div class="row"><label for="hw">Homework average<small>Overall % from PrairieLearn</small></label><div class="ins"><input id="hw" type="number" inputmode="decimal" step="any" placeholder="%"></div></div></div>
+ </section>
+
+ <section class="box">
+  <div class="hd"><span>PrairieTests (4)</span><span class="w">24%</span></div>
+  <div class="bd"><div class="p4" id="pts"></div><p class="note">Averaged equally across the tests you enter.</p></div>
+ </section>
+
+ <section class="box">
+  <div class="hd"><span>Written exams (4)</span><span class="w">8%</span></div>
+  <div class="bd" id="wes"></div>
+  <div class="bd" style="padding-top:0"><p class="note">Enter points earned / points possible. These count toward the 8% and also supply each topic's competency score unless you enter a final.</p></div>
+ </section>
+
+ <section class="box">
+  <div class="hd em"><span>Core topic competency</span><span class="w">65%</span></div>
+  <div class="bd">
+   <div class="th"><span>Topic</span><span>Final %</span></div>
+   <div id="tps"></div>
+   <div class="seg" role="group" aria-label="How the final counts">
+    <button type="button" id="mBest" aria-pressed="true">Final counts if higher</button>
+    <button type="button" id="mRep" aria-pressed="false">Final replaces exam</button>
+   </div>
+   <p class="note">Final is optional. Leave a topic blank and it uses your score on that topic's written exam.</p>
+  </div>
+ </section>
+ <p class="foot">Letter grades use a standard 93/90/87… scale as an estimate only; the syllabus says cut points are set by the instructor (no straight scale or curve). Extra credit isn't included. Your entries stay on this device.</p>
+ <button class="btn" id="reset" type="button" style="margin-top:12px">Clear all</button>
+</div>
+
+<aside class="res box" aria-live="polite">
+ <div class="big">
+  <div class="lab">Course grade so far</div>
+  <div class="num"><span id="ov">—</span><span class="lt" id="lt"></span></div>
+  <div class="cov" id="cov">Enter a score to begin.</div>
+  <div class="bar" id="bar"></div>
+  <div class="leg" id="leg"></div>
+ </div>
+ <div class="stat"><span>Topic competency (65%)</span><b id="cp">—</b><span class="note" id="cpn" style="grid-column:1/-1;margin:0"></span></div>
+ <div class="stat"><span>Passing check</span><b id="pass">—</b>
+  <span style="grid-column:1/-1" class="ins"><label for="pth" class="note" style="margin:0">Passing average</label><input id="pth" type="number" inputmode="decimal" step="any" value="60"><span class="slash">%</span></span></div>
+ <div class="need">
+  <div style="font-weight:700">What do I need?</div>
+  <div class="ins"><label for="tgt">Target course grade</label><input id="tgt" type="number" inputmode="decimal" step="any" value="90"><span class="slash">%</span></div>
+  <p id="nd" class="note"></p>
+ </div>
+</aside>
+</div>
+</div>
+<div class="mbar" aria-hidden="true"><span>Course grade</span><b id="mb">—</b></div>
+
+<script>
+{
+const T=[{k:'dc',n:'Divide & conquer',w:15},{k:'dp',n:'Dynamic programming',w:20},{k:'gr',n:'Greedy correctness proofs',w:15},{k:'nf',n:'Network flow',w:15}];
+const COL={hw:'#7a7f7c',pt:'#0b0b0b',we:'#e8467c',dc:'#00a86b',dp:'#007a4e',gr:'#3fd19b',nf:'#9fe8c9'};
+const $=id=>document.getElementById(id);
+const num=(id,ph)=>`<input id="${id}" type="number" inputmode="decimal" step="any" placeholder="${ph}">`;
+$('pts').innerHTML=[1,2,3,4].map(i=>`<div><label for="pt${i}">Test ${i}</label>${num('pt'+i,'%')}</div>`).join('');
+$('wes').innerHTML=[1,2,3,4].map(i=>`<div class="row"><label for="we${i}e">Exam ${i}<small>${T[i-1].n}</small></label><div class="ins">${num('we'+i+'e','pts')}<span class="slash">/</span>${num('we'+i+'p','max')}</div></div>`).join('');
+$('tps').innerHTML=T.map(t=>`<div class="trow"><label for="${t.k}m">${t.n} <small style="color:var(--mute)">${t.w}%</small><span class="src" id="${t.k}s"></span></label>${num(t.k+'f','opt.')}</div>`).join('');
+
+let mode='best';
+const KEY='cs161calc-v1';
+const v=id=>{const x=$(id).value.trim();if(x==='')return null;const n=Number(x);return isFinite(n)?n:null};
+const f1=n=>(Math.round(n*10)/10).toFixed(1);
+const letter=p=>{const s=[[97,'A+'],[93,'A'],[90,'A−'],[87,'B+'],[83,'B'],[80,'B−'],[77,'C+'],[73,'C'],[70,'C−'],[67,'D+'],[63,'D'],[60,'D−']];for(const[c,l]of s)if(p>=c)return l;return'F'};
+const ids=()=>[...document.querySelectorAll('input[type=number]')].map(i=>i.id);
+
+function calc(){
+ const hw=v('hw');
+ const ptv=[1,2,3,4].map(i=>v('pt'+i)).filter(x=>x!=null);
+ const pt=ptv.length?ptv.reduce((a,b)=>a+b,0)/ptv.length:null;
+ let e=0,p=0;const ex=[1,2,3,4].map(i=>{const a=v('we'+i+'e'),b=v('we'+i+'p');if(a!=null&&b!=null&&b>0){e+=a;p+=b;return a/b*100}return null});
+ const we=p?e/p*100:null;
+ const tops=T.map((t,i)=>{const m=ex[i],f=v(t.k+'f');let s=null,src='';
+  if(m==null&&f==null){}
+  else if(f==null){s=m;src='using exam '+(i+1)+' ('+f1(m)+'%)'}
+  else if(m==null){s=f;src='using final'}
+  else if(mode==='rep'){s=f;src='using final'}
+  else{s=Math.max(m,f);src=f>m?'final is higher → using final':'exam '+(i+1)+' is higher → using exam'}
+  $(t.k+'s').textContent=src?' · '+src:'';return{...t,s}});
+ const parts=[{k:'hw',n:'Homework',w:3,s:hw},{k:'pt',n:'PrairieTests',w:24,s:pt},{k:'we',n:'Written exams',w:8,s:we},...tops.map(t=>({k:t.k,n:t.n,w:t.w,s:t.s}))];
+ const got=parts.filter(x=>x.s!=null),E=got.reduce((a,x)=>a+x.w,0);
+ const ov=E?got.reduce((a,x)=>a+x.w*x.s,0)/E:null;
+ const ct=tops.filter(t=>t.s!=null),cW=ct.reduce((a,t)=>a+t.w,0);
+ const cp=cW?ct.reduce((a,t)=>a+t.w*t.s,0)/cW:null;
+ const pth=v('pth')??60,tgt=v('tgt');
+
+ $('ov').textContent=ov==null?'—':f1(ov)+'%';
+ $('lt').textContent=ov==null?'':letter(ov)+' est.';
+ $('mb').textContent=ov==null?'—':f1(ov)+'%  '+letter(ov);
+ $('cov').textContent=E?`Based on ${E}% of the course you've entered.`:'Enter a score to begin.';
+ $('bar').innerHTML=parts.filter(x=>x.s!=null).map(x=>`<span title="${x.n}" style="width:${Math.max(0,Math.min(x.s,100))*x.w/100}%;background:${COL[x.k]}"></span>`).join('');
+ $('leg').innerHTML=parts.filter(x=>x.s!=null).map(x=>`<span><i style="background:${COL[x.k]}"></i>${x.n} ${f1(x.w*x.s/100)}/${x.w}</span>`).join('')+(E?'<span>Bar = points earned out of 100</span>':'');
+ $('cp').textContent=cp==null?'—':f1(cp)+'%';
+ $('cpn').textContent=cp==null?'Weighted 15 / 20 / 15 / 15 across the four topics.':`${ct.length} of 4 topics entered · weighted 15 / 20 / 15 / 15`;
+
+ const pass=$('pass');
+ if(ov==null||cp==null){pass.textContent='—';pass.className=''}
+ else{const okC=cp>=pth,okO=ov>=pth;pass.textContent=okC&&okO?'On track':(!okC?'Topics below':'Overall below');pass.className=okC&&okO?'ok':'no'}
+
+ const nd=$('nd'),nc=parts.slice(0,3).filter(x=>x.s!=null),nW=nc.reduce((a,x)=>a+x.w,0);
+ if(tgt==null){nd.textContent='Set a target to see what your topics need.'}
+ else if(!nW){nd.textContent='Enter homework, PrairieTest or written-exam scores first.'}
+ else{
+  const N=nc.reduce((a,x)=>a+x.w*x.s,0)/nW;
+  const need=(tgt-N*.35)/.65;
+  const msg=[`Assuming the rest of the 35% stays at ${f1(N)}%, your four topics need a weighted average of <b>${f1(Math.max(need,0))}%</b> to finish at ${f1(tgt)}%.`];
+  if(need>100)msg.push(`<span class="no">Not reachable — even 100% on every topic gives ${f1(N*.35+65)}%.</span>`);
+  else if(need<=0)msg.push(`<span class="ok">You'd reach that target even with zero topic points.</span>`);
+  else if(cp!=null&&ct.length===4&&cp>=need)msg.push(`<span class="ok">Your current topic scores already get you there, so the final is optional for this target.</span>`);
+  else{
+   // raise every topic below a common floor F up to F so the weighted average hits `need`
+   let lo=0,hi=100;for(let i=0;i<40;i++){const F=(lo+hi)/2;const tot=tops.reduce((a,t)=>a+t.w*Math.max(t.s??0,F),0)/65;tot>=need?hi=F:lo=F}
+   const F=hi,low=tops.filter(t=>(t.s??-1)<F).map(t=>t.n.split(' ')[0]);
+   msg.push(`On the final, scoring <b>${f1(F)}%</b> on ${low.length===4?'every topic':'the topics below that ('+low.join(', ')+')'} would do it.`);
+  }
+  nd.innerHTML=msg.join(' ');
+ }
+ try{const o={mode};ids().forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+}
+
+function setMode(m){mode=m;$('mBest').setAttribute('aria-pressed',m==='best');$('mRep').setAttribute('aria-pressed',m==='rep');calc()}
+$('mBest').addEventListener('click',()=>setMode('best'));
+$('mRep').addEventListener('click',()=>setMode('rep'));
+document.addEventListener('input',e=>{if(e.target.matches('input'))calc()});
+$('reset').addEventListener('click',()=>{ids().forEach(i=>{if(i!=='pth'&&i!=='tgt')$(i).value=''});calc()});
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){ids().forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.mode)mode=o.mode}}catch(e){}
+setMode(mode);
+}
+</script>
+</body>
+</html>
