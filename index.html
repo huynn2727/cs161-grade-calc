@@ -94,7 +94,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-off
  <section class="box">
   <div class="hd"><span>Written exams (4)</span><span class="w">8%</span></div>
   <div class="bd" id="wes"></div>
-  <div class="bd" style="padding-top:0"><p class="note">Enter points earned / points possible. These count toward the 8% and also supply each topic's competency score unless you enter a final.</p></div>
+  <div class="bd" style="padding-top:0"><p class="note">Enter points earned / points possible. Every part counts toward the 8%. Each core-topic part also supplies that topic's competency score unless you enter a final; Exam 1's graphs part counts only toward the 8%.</p></div>
  </section>
 
  <section class="box">
@@ -141,7 +141,8 @@ const COL={hw:'#7a7f7c',pt:'#0b0b0b',we:'#e8467c',dc:'#00a86b',dp:'#007a4e',gr:'
 const $=id=>document.getElementById(id);
 const num=(id,ph)=>`<input id="${id}" type="number" inputmode="decimal" step="any" placeholder="${ph}">`;
 $('pts').innerHTML=[1,2,3,4].map(i=>`<div><label for="pt${i}">Test ${i}</label>${num('pt'+i,'%')}</div>`).join('');
-$('wes').innerHTML=[1,2,3,4].map(i=>`<div class="row"><label for="we${i}e">Exam ${i}<small>${T[i-1].n}</small></label><div class="ins">${num('we'+i+'e','pts')}<span class="slash">/</span>${num('we'+i+'p','max')}</div></div>`).join('');
+const WE=[{id:'we1',n:'Exam 1',sub:'Divide & conquer part',t:0},{id:'we1g',n:'Exam 1',sub:'Graphs part · not a core topic',t:null},{id:'we2',n:'Exam 2',sub:'Dynamic programming',t:1},{id:'we3',n:'Exam 3',sub:'Greedy correctness proofs',t:2},{id:'we4',n:'Exam 4',sub:'Network flow',t:3}];
+$('wes').innerHTML=WE.map(x=>`<div class="row"><label for="${x.id}e">${x.n}<small>${x.sub}</small></label><div class="ins">${num(x.id+'e','pts')}<span class="slash">/</span>${num(x.id+'p','max')}</div></div>`).join('');
 $('tps').innerHTML=T.map(t=>`<div class="trow"><label for="${t.k}m">${t.n} <small style="color:var(--mute)">${t.w}%</small><span class="src" id="${t.k}s"></span></label>${num(t.k+'f','opt.')}</div>`).join('');
 
 let mode='best';
@@ -155,7 +156,7 @@ function calc(){
  const hw=v('hw');
  const ptv=[1,2,3,4].map(i=>v('pt'+i)).filter(x=>x!=null);
  const pt=ptv.length?ptv.reduce((a,b)=>a+b,0)/ptv.length:null;
- let e=0,p=0;const ex=[1,2,3,4].map(i=>{const a=v('we'+i+'e'),b=v('we'+i+'p');if(a!=null&&b!=null&&b>0){e+=a;p+=b;return a/b*100}return null});
+ let e=0,p=0;const ex=[null,null,null,null];WE.forEach(x=>{const a=v(x.id+'e'),b=v(x.id+'p');if(a!=null&&b!=null&&b>0){e+=a;p+=b;if(x.t!=null)ex[x.t]=a/b*100}});
  const we=p?e/p*100:null;
  const tops=T.map((t,i)=>{const m=ex[i],f=v(t.k+'f');let s=null,src='';
   if(m==null&&f==null){}
